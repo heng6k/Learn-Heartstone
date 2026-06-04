@@ -1,0 +1,14 @@
+git信息.txt
+.worktrees/
+worktrees/
+
+# Local environment and generated files
+.env
+.env.local
+*.local
+node_modules/
+dist/
+coverage/
+npm-debug.log*
+__pycache__/
+*.pyc
