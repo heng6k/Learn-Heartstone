@@ -11,6 +11,7 @@ export type GameAction =
   | { type: "MOVE_MINION"; payload: { side: "player" | "opponent"; from: number; to: number } }
   | { type: "UPDATE_MINION"; payload: { instanceId: string; patch: Partial<MinionInstance> } }
   | { type: "PLAY_MINION"; payload: { handIndex: number } }
+  | { type: "CHOOSE_DISCOVER"; payload: { optionIndex: number } }
   | { type: "NEXT_TURN"; payload?: undefined }
   | { type: "DEBUG_ADD_GOLD"; payload: { amount: number; increaseMax?: boolean } }
   | { type: "SIMULATE_COMBAT"; payload?: undefined };

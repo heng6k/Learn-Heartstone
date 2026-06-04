@@ -216,6 +216,12 @@ button {
   background: #141b22;
 }
 
+.shop-stage .discover-panel {
+  height: 218px;
+  border-color: #6d5a2e;
+  background: #171c22;
+}
+
 .shop-stage .card-row {
   align-items: flex-start;
 }
@@ -428,6 +434,18 @@ button {
   grid-template-columns: var(--card-width);
   grid-template-rows: 156px 30px;
   gap: 4px;
+}
+
+.empty-shop-slot {
+  display: grid;
+  width: var(--card-width);
+  height: var(--card-height);
+  place-items: center;
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-md);
+  background: #111820;
+  color: var(--color-muted);
+  font-size: 12px;
 }
 
 .buy-button {

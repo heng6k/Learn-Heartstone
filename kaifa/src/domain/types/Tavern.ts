@@ -1,5 +1,7 @@
 import type { MinionInstance } from "./Minion";
 
+export type ShopSlot = MinionInstance | null;
+
 export interface SearchTarget {
   definitionId: string;
   priority: "HIGH" | "MEDIUM" | "LOW";
@@ -15,11 +17,17 @@ export interface SearchPlanState {
 export interface RecruitLogEntry {
   seq: number;
   round: number;
-  type: "TURN_START" | "BUY" | "SELL" | "REROLL" | "FREEZE" | "LEVEL_UP" | "PLAY" | "TRIPLE";
+  type: "TURN_START" | "BUY" | "SELL" | "REROLL" | "FREEZE" | "LEVEL_UP" | "PLAY" | "TRIPLE" | "DISCOVER";
   message: string;
   goldBefore: number;
   goldAfter: number;
   payload?: Record<string, unknown>;
+}
+
+export interface DiscoverState {
+  source: "TRIPLE";
+  rewardTier: number;
+  options: MinionInstance[];
 }
 
 export interface TavernState {
@@ -28,9 +36,10 @@ export interface TavernState {
   maxGold: number;
   upgradeCost: number;
   frozen: boolean;
-  shop: MinionInstance[];
+  shop: ShopSlot[];
   hand: MinionInstance[];
   pool: Record<string, number>;
+  discover?: DiscoverState;
   searchPlan: SearchPlanState;
   recruitLog: RecruitLogEntry[];
 }

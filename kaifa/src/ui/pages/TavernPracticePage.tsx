@@ -9,18 +9,25 @@ import { ReplayControls } from "../components/Replay/ReplayControls";
 import { ReplayTimeline } from "../components/Replay/ReplayTimeline";
 import { SearchPlanPanel } from "../components/Tavern/SearchPlanPanel";
 import { DeepSeekAdvisorPanel } from "../components/Tavern/DeepSeekAdvisorPanel";
+import { DiscoverPanel } from "../components/Tavern/DiscoverPanel";
 import { ShopPanel } from "../components/Tavern/ShopPanel";
 import { TavernControls } from "../components/Tavern/TavernControls";
 import { useEditorStore } from "../../store/useEditorStore";
 import { useGameStore } from "../../store/useGameStore";
 import { useReplayStore } from "../../store/useReplayStore";
+import type { MinionInstance } from "../../domain/types/Minion";
 import { toBoardSlots } from "../viewModels/BoardViewModel";
+
+function isMinion(slot: MinionInstance | null): slot is MinionInstance {
+  return slot !== null;
+}
 
 export function TavernPracticePage() {
   const match = useGameStore((state) => state.match);
   const loading = useGameStore((state) => state.loading);
   const initialize = useGameStore((state) => state.initialize);
   const buyMinion = useGameStore((state) => state.buyMinion);
+  const chooseDiscover = useGameStore((state) => state.chooseDiscover);
   const playMinion = useGameStore((state) => state.playMinion);
   const sellMinion = useGameStore((state) => state.sellMinion);
   const rerollShop = useGameStore((state) => state.rerollShop);
@@ -45,7 +52,8 @@ export function TavernPracticePage() {
     ...match.player.board,
     ...match.opponent.board,
     ...match.player.tavern.hand,
-    ...match.player.tavern.shop
+    ...match.player.tavern.shop.filter(isMinion),
+    ...(match.player.tavern.discover?.options ?? [])
   ];
   const selectedMinion = allMinions.find((item) => item.instanceId === selectedMinionId);
 
@@ -96,6 +104,13 @@ export function TavernPracticePage() {
             onDebugGold={() => debugAddGold(10, true)}
           />
           <ShopPanel minions={match.player.tavern.shop} selectedId={selectedMinionId} onBuy={buyMinion} onSelect={selectMinion} onEdit={openEditor} />
+          <DiscoverPanel
+            discover={match.player.tavern.discover}
+            selectedId={selectedMinionId}
+            onChoose={chooseDiscover}
+            onSelect={selectMinion}
+            onEdit={openEditor}
+          />
         </section>
         <BoardPanel
           side="player"

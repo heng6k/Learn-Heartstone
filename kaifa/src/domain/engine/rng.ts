@@ -4,8 +4,18 @@ export interface Rng {
   pick<T>(items: T[]): T;
 }
 
-export function createSeededRng(seed: number): Rng {
+function mixSeed(seed: number): number {
   let state = seed >>> 0;
+  state ^= state >>> 16;
+  state = Math.imul(state, 0x7feb352d) >>> 0;
+  state ^= state >>> 15;
+  state = Math.imul(state, 0x846ca68b) >>> 0;
+  state ^= state >>> 16;
+  return state >>> 0;
+}
+
+export function createSeededRng(seed: number): Rng {
+  let state = mixSeed(seed);
 
   function next(): number {
     state = (1664525 * state + 1013904223) >>> 0;

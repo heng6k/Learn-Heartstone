@@ -3,6 +3,7 @@ import { allMinions } from "../data/minionCatalog";
 import type { CombatOutput } from "../types/Combat";
 import type { LocalMatchState } from "../types/Match";
 import type { BoardSide, MinionInstance } from "../types/Minion";
+import type { DiscoverState, ShopSlot } from "../types/Tavern";
 import { simulateBasicCombat } from "./CombatEngine";
 import { type GameEventType, runEffects } from "./EffectSystem";
 import { createMinionPool } from "./MinionPool";
@@ -61,7 +62,7 @@ function createShopFromPool(
   size: number,
   seed: number,
   suffix: string
-): { shop: MinionInstance[]; pool: Record<string, number> } {
+): { shop: ShopSlot[]; pool: Record<string, number> } {
   const pool = createMinionPool(allMinions, poolSnapshot);
   const definitions = pool.drawShop(tier, size, createSeededRng(seed));
   return {
@@ -75,6 +76,7 @@ function createShopFromPool(
 function releaseShopToPool(state: LocalMatchState): Record<string, number> {
   const pool = createMinionPool(allMinions, state.player.tavern.pool);
   for (const minion of state.player.tavern.shop) {
+    if (!minion) continue;
     if (minion.poolCopiesHeld > 0) pool.release(minion.definitionId, minion.poolCopiesHeld);
   }
   return pool.snapshot();
@@ -93,6 +95,23 @@ function runGameEvent(state: LocalMatchState, type: GameEventType, source?: Mini
     event: { type, source },
     rng: createSeededRng(state.seed + state.round * 4099 + state.player.tavern.recruitLog.length)
   });
+}
+
+function createTripleDiscover(state: LocalMatchState, suffix: string): DiscoverState {
+  const rewardTier = Math.min(MAX_TAVERN_TIER, state.player.tavern.tier + 1);
+  const exactTier = allMinions.filter((definition) => definition.inPool === 1 && definition.tavernTier === rewardTier);
+  const candidates = exactTier.length >= 3 ? exactTier : allMinions.filter((definition) => definition.inPool === 1 && definition.tavernTier <= rewardTier);
+  const rng = createSeededRng(state.seed + state.round * 7919 + state.player.tavern.recruitLog.length);
+  const remaining = [...candidates];
+  const options: MinionInstance[] = [];
+
+  while (options.length < 3 && remaining.length > 0) {
+    const index = rng.nextInt(remaining.length);
+    const [definition] = remaining.splice(index, 1);
+    options.push(createMinion(definition.id, "player", `discover-${suffix}-${options.length}`, { poolSource: "DISCOVER", poolCopiesHeld: 0 }));
+  }
+
+  return { source: "TRIPLE", rewardTier, options };
 }
 
 function resolvePlayerTriples(state: LocalMatchState): LocalMatchState {
@@ -131,7 +150,11 @@ function resolvePlayerTriples(state: LocalMatchState): LocalMatchState {
       player: {
         ...state.player,
         board: nextBoard,
-        tavern: { ...state.player.tavern, hand: [...nextHand, golden] }
+        tavern: {
+          ...state.player.tavern,
+          hand: [...nextHand, golden],
+          discover: createTripleDiscover(state, `${state.round}-${state.player.tavern.recruitLog.length + 1}`)
+        }
       }
     };
   } else if (nextBoard.length < BOARD_LIMIT) {
@@ -140,7 +163,11 @@ function resolvePlayerTriples(state: LocalMatchState): LocalMatchState {
       player: {
         ...state.player,
         board: [...nextBoard, golden],
-        tavern: { ...state.player.tavern, hand: nextHand }
+        tavern: {
+          ...state.player.tavern,
+          hand: nextHand,
+          discover: createTripleDiscover(state, `${state.round}-${state.player.tavern.recruitLog.length + 1}`)
+        }
       }
     };
   } else {
@@ -211,6 +238,8 @@ export class MatchEngine {
         return this.updateMinion(state, action.payload.instanceId, action.payload.patch);
       case "PLAY_MINION":
         return this.playMinion(state, action.payload.handIndex);
+      case "CHOOSE_DISCOVER":
+        return this.chooseDiscover(state, action.payload.optionIndex);
       case "NEXT_TURN":
         return this.nextTurn(state);
       case "DEBUG_ADD_GOLD":
@@ -233,7 +262,7 @@ export class MatchEngine {
 
     const goldBefore = tavern.gold;
     const nextShop = [...tavern.shop];
-    nextShop.splice(shopIndex, 1);
+    nextShop[shopIndex] = null;
     const next: LocalMatchState = {
       ...state,
       player: {
@@ -255,6 +284,7 @@ export class MatchEngine {
     if (!target) throw new Error("要出售的随从不在玩家战场");
 
     const goldBefore = state.player.tavern.gold;
+    const goldAfter = Math.min(state.player.tavern.maxGold, goldBefore + SELL_VALUE);
     const nextPool = releaseMinionToPool(state, target);
     const next: LocalMatchState = {
       ...state,
@@ -263,13 +293,34 @@ export class MatchEngine {
         board: state.player.board.filter((item) => item.instanceId !== instanceId),
         tavern: {
           ...state.player.tavern,
-          gold: goldBefore + SELL_VALUE,
+          gold: goldAfter,
           pool: nextPool
         }
       }
     };
-    const logged = addRecruitLog(next, `出售 ${target.name}`, "SELL", goldBefore, goldBefore + SELL_VALUE);
+    const logged = addRecruitLog(next, `出售 ${target.name}`, "SELL", goldBefore, goldAfter);
     return runGameEvent(logged, "ON_SELL", target);
+  }
+
+  static chooseDiscover(state: LocalMatchState, optionIndex: number): LocalMatchState {
+    const discover = state.player.tavern.discover;
+    if (!discover) throw new Error("当前没有可选择的发现奖励");
+    const option = discover.options[optionIndex];
+    if (!option) throw new Error("发现奖励选项不存在");
+    if (state.player.tavern.hand.length >= HAND_LIMIT) throw new Error("手牌已满，无法领取发现奖励");
+
+    const next: LocalMatchState = {
+      ...state,
+      player: {
+        ...state.player,
+        tavern: {
+          ...state.player.tavern,
+          hand: [...state.player.tavern.hand, option],
+          discover: undefined
+        }
+      }
+    };
+    return addRecruitLog(next, `发现 ${option.name}`, "DISCOVER", state.player.tavern.gold, state.player.tavern.gold);
   }
 
   static rerollShop(state: LocalMatchState): LocalMatchState {
@@ -411,12 +462,13 @@ export class MatchEngine {
 
   static updateMinion(state: LocalMatchState, instanceId: string, patch: Partial<MinionInstance>): LocalMatchState {
     const update = (items: MinionInstance[]) => items.map((item) => (item.instanceId === instanceId ? { ...item, ...patch } : item));
+    const updateShop = (items: ShopSlot[]) => items.map((item) => (item?.instanceId === instanceId ? { ...item, ...patch } : item));
     return {
       ...state,
       player: {
         ...state.player,
         board: update(state.player.board),
-        tavern: { ...state.player.tavern, hand: update(state.player.tavern.hand), shop: update(state.player.tavern.shop) }
+        tavern: { ...state.player.tavern, hand: update(state.player.tavern.hand), shop: updateShop(state.player.tavern.shop) }
       },
       opponent: { ...state.opponent, board: update(state.opponent.board) }
     };

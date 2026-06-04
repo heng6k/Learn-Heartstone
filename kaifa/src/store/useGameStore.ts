@@ -12,6 +12,7 @@ interface GameStore {
   createNewMatch: () => Promise<void>;
   setSeed: (seed: number) => Promise<void>;
   buyMinion: (shopIndex: number) => Promise<void>;
+  chooseDiscover: (optionIndex: number) => Promise<void>;
   sellMinion: (instanceId: string) => Promise<void>;
   playMinion: (handIndex: number) => Promise<void>;
   rerollShop: () => Promise<void>;
@@ -58,6 +59,10 @@ export const useGameStore = create<GameStore>((set, get) => ({
 
   buyMinion: async (shopIndex: number) => {
     await runAction(set, get, () => gameApplicationService.applyAction(get().match, { type: "BUY_MINION", payload: { shopIndex } }));
+  },
+
+  chooseDiscover: async (optionIndex: number) => {
+    await runAction(set, get, () => gameApplicationService.applyAction(get().match, { type: "CHOOSE_DISCOVER", payload: { optionIndex } }));
   },
 
   sellMinion: async (instanceId: string) => {

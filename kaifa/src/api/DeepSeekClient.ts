@@ -28,6 +28,10 @@ function sideSummary(minions: MinionInstance[]) {
   return minions.length ? minions.map(minionLine).join("; ") : "empty";
 }
 
+function presentShopMinions(match: LocalMatchState): MinionInstance[] {
+  return match.player.tavern.shop.filter((slot): slot is MinionInstance => slot !== null);
+}
+
 function buildAdvisorPrompt(match: LocalMatchState) {
   const tavern = match.player.tavern;
   return [
@@ -38,7 +42,7 @@ function buildAdvisorPrompt(match: LocalMatchState) {
     `Player board: ${sideSummary(match.player.board)}`,
     `Opponent board: ${sideSummary(match.opponent.board)}`,
     `Hand: ${sideSummary(tavern.hand)}`,
-    `Shop: ${sideSummary(tavern.shop)}`,
+    `Shop: ${sideSummary(presentShopMinions(match))}`,
     `Current local hints: ${match.recruitHints.map((hint) => hint.message).join(" | ") || "none"}`
   ].join("\n");
 }
