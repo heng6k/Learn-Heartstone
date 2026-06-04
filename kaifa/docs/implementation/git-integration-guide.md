@@ -32,6 +32,51 @@ git remote -v
 59b68be feat: complete battleground trainer engine
 ```
 
+## 2026-06-04 当前状态快照
+
+当前工作区已经完成 Git 接入，并处在独立迭代分支上：
+
+```text
+branch: iteration/refresh-sell-triple-reward
+remote branch: origin/iteration/refresh-sell-triple-reward
+base branch: master
+remote: https://github.com/heng6k/Learn-Heartstone.git
+working tree: clean
+```
+
+最近提交：
+
+```text
+1800b47 docs: update git integration guide
+a59a9b9 fix: improve refresh sell and triple rewards
+59b68be feat: complete battleground trainer engine
+```
+
+本次迭代分支地址：
+
+```text
+https://github.com/heng6k/Learn-Heartstone/tree/iteration/refresh-sell-triple-reward
+```
+
+本次 PR 创建地址：
+
+```text
+https://github.com/heng6k/Learn-Heartstone/pull/new/iteration/refresh-sell-triple-reward
+```
+
+本地开发服务器当前可用地址：
+
+```text
+http://127.0.0.1:5173
+```
+
+本机 Git 访问 GitHub 时需要走当前 VPN/代理。仓库本地 Git 配置已经设置为：
+
+```text
+http.proxy=http://127.0.0.1:7897
+https.proxy=http://127.0.0.1:7897
+```
+
 ## 首次接入流程
 
 如果以后在新目录重新接入同一个项目：
